@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SGPA & CGPA Calculator</title>
+  <style>
+    body{font-family:Arial,sans-serif;background:#f4f6fb;margin:0}
+    header{background:#003366;color:#fff;text-align:center;padding:16px}
+    .container{max-width:800px;margin:24px auto;background:#fff;padding:20px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+    input, button, select{padding:10px;border:1px solid #d7dbe7;border-radius:8px}
+    button{background:#003366;color:#fff;cursor:pointer}
+    button:hover{background:#0750b2}
+    table{width:100%;border-collapse:collapse;margin-top:14px}
+    th, td{border:1px solid #e6e9f2;padding:10px;text-align:center}
+    th{background:#f1f4fb}
+    .result{margin-top:16px;font-weight:700;color:#003366}
+    .error{color:#b00020;font-weight:600}
+    .hint{font-size:13px;color:#555}
+  </style>
+</head>
+<body>
+  <header><h1>SGPA & CGPA Calculator</h1></header>
+
+  <div class="container">
+    <div class="row">
+      <label for="numSubjects"><strong>Number of Subjects</strong></label>
+      <input type="number" id="numSubjects" min="1" placeholder="e.g., 6"/>
+      <button type="button" onclick="generateGradeTable()">Generate</button>
+    </div>
+
+    <p class="hint">Allowed Grades: A+, A, B, C, D, P, F</p>
+
+    <form id="gradesForm"></form>
+    <div class="row">
+      <button type="button" onclick="calculateSGPA()">Calculate SGPA</button>
+      <button type="button" onclick="clearForm()">Clear</button>
+    </div>
+
+    <div class="result" id="sgpaOutput"></div>
+
+    <hr/>
+
+    <div class="row">
+      <label><strong>Previous CGPA:</strong></label>
+      <input type="number" id="prevCGPA" step="0.01" placeholder="e.g., 7.5" />
+      <label><strong>Previous Credits:</strong></label>
+      <input type="number" id="prevCredits" placeholder="e.g., 20" />
+    </div>
+    <div class="row">
+      <button type="button" onclick="calculateCGPA()">Calculate CGPA</button>
+    </div>
+    <div class="result" id="cgpaOutput"></div>
+  </div>
+
+<script>
+  const gradePoints = {
+    "A+": 10,
+    "A": 9,
+    "B": 8,
+    "C": 7,
+    "D": 6,
+    "P": 5,
+    "F": 0
+  };
+
+  function generateGradeTable() {
+    const n = parseInt(document.getElementById("numSubjects").value);
+    const form = document.getElementById("gradesForm");
+    form.innerHTML = "";
+
+    if (!n || n <= 0) {
+      alert("Please enter a valid number of subjects.");
+      return;
+    }
+
+    let html = `
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Grade</th>
+            <th>Credits</th>
+          </tr>
+        </thead>
+        <tbody>
+    `;
+
+    for (let i = 1; i <= n; i++) {
+      html += `
+        <tr>
+          <td>${i}</td>
+          <td>
+            <select id="grade${i}">
+              <option value="">Select</option>
+              <option value="A+">A+</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+              <option value="D">D</option>
+              <option value="P">P</option>
+              <option value="F">F</option>
+            </select>
+          </td>
+          <td><input type="number" id="credit${i}" min="0" step="0.5" placeholder="Credits"/></td>
+        </tr>
+      `;
+    }
+
+    html += `</tbody></table>`;
+    form.innerHTML = html;
+    document.getElementById("sgpaOutput").textContent = "";
+    document.getElementById("cgpaOutput").textContent = "";
+  }
+
+  function calculateSGPA() {
+    const n = parseInt(document.getElementById("numSubjects").value);
+    let totalCredits = 0;
+    let totalPoints = 0;
+    let hasError = false;
+
+    for (let i = 1; i <= n; i++) {
+      const grade = document.getElementById(`grade${i}`).value;
+      const credit = parseFloat(document.getElementById(`credit${i}`).value);
+
+      if (!gradePoints.hasOwnProperty(grade)) {
+        hasError = true;
+        document.getElementById(`grade${i}`).style.borderColor = "#b00020";
+      } else {
+        document.getElementById(`grade${i}`).style.borderColor = "#d7dbe7";
+      }
+
+      if (isNaN(credit) || credit <= 0) {
+        hasError = true;
+        document.getElementById(`credit${i}`).style.borderColor = "#b00020";
+      } else {
+        document.getElementById(`credit${i}`).style.borderColor = "#d7dbe7";
+      }
+
+      if (!hasError) {
+        totalCredits += credit;
+        totalPoints += gradePoints[grade] * credit;
+      }
+    }
+
+    if (hasError || totalCredits === 0) {
+      document.getElementById("sgpaOutput").innerHTML = `<span class="error">⚠ Please check all grades and credits.</span>`;
+      return;
+    }
+
+    const sgpa = totalPoints / totalCredits;
+    document.getElementById("sgpaOutput").innerHTML = `SGPA: <strong>${sgpa.toFixed(2)}</strong> | Credits: <strong>${totalCredits}</strong>`;
+  }
+
+  function calculateCGPA() {
+    const prevCGPA = parseFloat(document.getElementById("prevCGPA").value);
+    const prevCredits = parseFloat(document.getElementById("prevCredits").value);
+
+    const sgpaText = document.getElementById("sgpaOutput").textContent;
+    const currentSGPA = parseFloat(sgpaText.match(/SGPA:\s*([\d.]+)/)?.[1]);
+    const n = parseInt(document.getElementById("numSubjects").value);
+
+    let currentCredits = 0;
+    for (let i = 1; i <= n; i++) {
+      const credit = parseFloat(document.getElementById(`credit${i}`).value);
+      if (!isNaN(credit)) {
+        currentCredits += credit;
+      }
+    }
+
+    if (isNaN(prevCGPA) || isNaN(prevCredits) || isNaN(currentSGPA)) {
+      document.getElementById("cgpaOutput").innerHTML = `<span class="error">⚠ Please provide all required CGPA inputs and calculate SGPA first.</span>`;
+      return;
+    }
+
+    const totalPoints = (prevCGPA * prevCredits) + (currentSGPA * currentCredits);
+    const totalCredits = prevCredits + currentCredits;
+    const cgpa = totalPoints / totalCredits;
+
+    document.getElementById("cgpaOutput").innerHTML = `CGPA: <strong>${cgpa.toFixed(2)}</strong> | Total Credits: <strong>${totalCredits}</strong>`;
+  }
+
+  function clearForm() {
+    document.getElementById("gradesForm").innerHTML = "";
+    document.getElementById("numSubjects").value = "";
+    document.getElementById("sgpaOutput").textContent = "";
+    document.getElementById("cgpaOutput").textContent = "";
+    document.getElementById("prevCGPA").value = "";
+    document.getElementById("prevCredits").value = "";
+  }
+</script>
+</body>
+</html>
